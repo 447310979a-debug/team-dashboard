@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>团队工作看板 - 公网版</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .refresh-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .refresh-info {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            padding: 16px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .control-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .control-tab {
+            padding: 8px 16px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .control-tab:hover {
+            color: #1e3c72;
+        }
+
+        .control-tab.active {
+            color: #1e3c72;
+            border-bottom-color: #1e3c72;
+        }
+
+        .control-form {
+            display: none;
+        }
+
+        .control-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #1e3c72;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: #6a5acd;
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 4px 12px rgba(106, 90, 205, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .stats-bar {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 24px 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            border-bottom: none;
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.15);
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 20px 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.95);
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-value.urgent {
+            color: #ffeb3b;
+        }
+
+        .stat-value.normal {
+            color: #64b5f6;
+        }
+
+        .stat-icon {
+            font-size: 24px;
+            margin-bottom: 6px;
+            opacity: 0.9;
+        }
+
+        #main {
+            width: 100%;
+            height: 480px;
+            padding: 20px 16px;
+        }
+
+        .hero-banner {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            padding: 24px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.2);
+        }
+
+        .hero-title {
+            flex: 1;
+        }
+
+        .hero-title h1 {
+            color: #fff;
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .hero-title p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .hero-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .hero-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .hero-btn.primary {
+            background: #fff;
+            color: #1e3c72;
+            font-weight: 600;
+        }
+
+        .hero-btn.primary:hover {
+            background: #f0f0f0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .member-cards {
+            padding: 16px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .member-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px;
+            border-left: 4px solid #1e3c72;
+        }
+
+        .member-card.has-urgent {
+            border-left-color: #1e3c72;
+        }
+
+        .member-card.no-urgent {
+            border-left-color: #6a5acd;
+        }
+
+        .member-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-count {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .tasks-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+            position: relative;
+        }
+
+        .task-item:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-color: #e9ecef;
+            transform: translateX(2px);
+        }
+
+        .task-item.show-actions .task-actions {
+            display: flex;
+        }
+
+        .task-actions {
+            display: none;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .task-btn {
+            padding: 4px 10px;
+            border: none;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .task-btn-delete {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .task-btn-delete:hover {
+            background: #dc3545;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(220, 53, 69, 0.3);
+        }
+
+        .task-btn-urgent {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .task-btn-urgent:hover {
+            background: #ffc107;
+            color: #000;
+            box-shadow: 0 2px 6px rgba(255, 193, 7, 0.3);
+        }
+
+        .task-btn-normal {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .task-btn-normal:hover {
+            background: #17a2b8;
+            color: #fff;
+            box-shadow: 0 2px 6px rgba(23, 162, 184, 0.3);
+        }
+
+        .task-badge {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .task-badge.urgent {
+            background: #1e3c72;
+        }
+
+        .task-badge.normal {
+            background: #6a5acd;
+        }
+
+        .task-title {
+            font-size: 14px;
+            color: #333;
+            flex: 1;
+        }
+
+        .task-deadline {
+            font-size: 11px;
+            color: #999;
+            flex-shrink: 0;
+        }
+
+        .empty-tasks {
+            color: #999;
+            font-size: 13px;
+            text-align: center;
+            padding: 8px;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            text-align: center;
+            font-size: 11px;
+            color: #6c757d;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 响应式设计 */
+        @media (min-width: 768px) {
+            body {
+                padding: 20px;
+            }
+
+            .container {
+                max-width: 1200px;
+            }
+
+            .header {
+                padding: 24px 32px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .refresh-info {
+                font-size: 14px;
+            }
+
+            .control-panel {
+                padding: 24px 32px;
+            }
+
+            .stats-bar {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 32px;
+                padding: 24px 32px;
+            }
+
+            .stat-label {
+                font-size: 15px;
+            }
+
+            .stat-value {
+                font-size: 42px;
+            }
+
+            .stat-icon {
+                font-size: 28px;
+            }
+
+            #main {
+                height: 520px;
+            }
+
+            .member-cards {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 24px 32px;
+                gap: 24px;
+            }
+
+            .member-card {
+                padding: 20px;
+            }
+
+            .member-name {
+                font-size: 18px;
+            }
+
+            .task-title {
+                font-size: 15px;
+            }
+
+            .task-deadline {
+                font-size: 13px;
+            }
+
+            .footer {
+                padding: 16px 32px;
+                font-size: 12px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .member-cards {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 英雄横幅 - 首屏核心展示 -->
+        <div class="hero-banner">
+            <div class="hero-title">
+                <h1>🚀 团队工作看板</h1>
+                <p>实时追踪 · 可视化 · 高效协作</p>
+            </div>
+            <div class="hero-actions">
+                <button class="hero-btn" onclick="exportData()">📥 导出数据</button>
+                <button class="hero-btn primary" onclick="scrollToAdd()">➕ 添加任务</button>
+            </div>
+        </div>
+
+        <!-- 数据统计栏 - 第一屏核心指标 -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-icon">📊</div>
+                <span class="stat-label">总任务</span>
+                <span class="stat-value" id="totalTasks">0</span>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">🔴</div>
+                <span class="stat-label">加急任务</span>
+                <span class="stat-value urgent" id="urgentTasks">0</span>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">🟢</div>
+                <span class="stat-label">正常任务</span>
+                <span class="stat-value normal" id="normalTasks">0</span>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">👥</div>
+                <span class="stat-label">团队成员</span>
+                <span class="stat-value" id="totalMembers">0</span>
+            </div>
+        </div>
+        
+        <div class="control-panel">
+            <div class="success-message" id="successMessage"></div>
+            <div class="error-message" id="errorMessage"></div>
+            
+            <div class="control-tabs">
+                <button class="control-tab active" data-tab="addTask">添加任务</button>
+                <button class="control-tab" data-tab="addMember">添加成员</button>
+                <button class="control-tab" data-tab="completeTask">完成任务</button>
+                <button class="control-tab" data-tab="importData">导入数据</button>
+            </div>
+
+            <div class="control-form active" id="addTaskForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="taskMember">选择成员</label>
+                        <select id="taskMember" class="form-control">
+                            <option value="">请选择成员</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="taskUrgency">紧急程度</label>
+                        <select id="taskUrgency" class="form-control">
+                            <option value="normal">正常</option>
+                            <option value="high">加急</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="taskTitle">项目关键词</label>
+                    <input type="text" id="taskTitle" class="form-control" placeholder="请输入项目关键词或任务名称">
+                </div>
+                <div class="form-group">
+                    <label for="taskDeadline">截止日期</label>
+                    <input type="date" id="taskDeadline" class="form-control">
+                </div>
+                <button class="btn btn-success" onclick="addTask()">添加任务</button>
+            </div>
+
+            <div class="control-form" id="addMemberForm">
+                <div class="form-group">
+                    <label for="memberName">成员姓名</label>
+                    <input type="text" id="memberName" class="form-control" placeholder="请输入成员姓名">
+                </div>
+                <button class="btn btn-primary" onclick="addMember()">添加成员</button>
+            </div>
+
+            <div class="control-form" id="completeTaskForm">
+                <div class="form-group">
+                    <label for="completeMember">选择成员</label>
+                    <select id="completeMember" class="form-control">
+                        <option value="">请选择成员</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="completeTask">选择要完成的任务</label>
+                    <select id="completeTask" class="form-control">
+                        <option value="">请先选择成员</option>
+                    </select>
+                </div>
+                <button class="btn btn-danger" onclick="completeTask()">标记完成并删除</button>
+            </div>
+
+            <div class="control-form" id="importDataForm">
+                <div class="form-group">
+                    <label for="importFile">导入数据文件</label>
+                    <input type="file" id="importFile" class="form-control" accept=".json">
+                </div>
+                <button class="btn btn-primary" onclick="importData()">导入数据</button>
+            </div>
+
+            <div class="control-form" id="completeTaskForm">
+                <div class="form-group">
+                    <label for="completeMember">选择成员</label>
+                    <select id="completeMember" class="form-control">
+                        <option value="">请选择成员</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="completeTask">选择要完成的任务</label>
+                    <select id="completeTask" class="form-control">
+                        <option value="">请先选择成员</option>
+                    </select>
+                </div>
+                <button class="btn btn-success" onclick="completeTask()">标记完成并删除</button>
+            </div>
+        </div>
+
+        <!-- 主图表区域 -->
+        <div id="main"></div>
+
+        <div class="member-cards" id="memberCards"></div>
+
+        <div class="footer">
+            公网访问版 - 数据本地存储 - 支持导出/导入 - 建议定期备份数据 | 更新时间：<span id="lastUpdate">--</span>
+        </div>
+    </div>
+
+    <script>
+        const chartDom = document.getElementById('main');
+        const myChart = echarts.init(chartDom);
+        
+        const highUrgencyColor = '#1e3c72';
+        const normalUrgencyColor = '#6a5acd';
+        
+        let teamData = [];
+        let globalData = null;
+
+        function loadDataFromStorage() {
+            const savedData = localStorage.getItem('teamDashboardData');
+            if (savedData) {
+                try {
+                    return JSON.parse(savedData);
+                } catch (e) {
+                    console.error('数据解析失败:', e);
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        function saveDataToStorage(data) {
+            localStorage.setItem('teamDashboardData', JSON.stringify(data));
+        }
+
+        function initDefaultData() {
+            const defaultData = {
+                team_members: [],
+                last_updated: new Date().toLocaleString('zh-CN')
+            };
+            return defaultData;
+        }
+
+        document.querySelectorAll('.control-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.control-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.control-form').forEach(f => f.classList.remove('active'));
+                
+                this.classList.add('active');
+                const tabId = this.getAttribute('data-tab');
+                if (tabId === 'addTask') {
+                    document.getElementById('addTaskForm').classList.add('active');
+                    updateMemberSelect();
+                } else if (tabId === 'addMember') {
+                    document.getElementById('addMemberForm').classList.add('active');
+                } else if (tabId === 'completeTask') {
+                    document.getElementById('completeTaskForm').classList.add('active');
+                    updateCompleteMemberSelect();
+                } else if (tabId === 'importData') {
+                    document.getElementById('importDataForm').classList.add('active');
+                }
+            });
+        });
+
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.classList.remove('show');
+            successDiv.textContent = message;
+            successDiv.classList.add('show');
+            setTimeout(() => {
+                successDiv.classList.remove('show');
+            }, 3000);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            successDiv.classList.remove('show');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 5000);
+        }
+
+        function updateMemberSelect() {
+            const select = document.getElementById('taskMember');
+            select.innerHTML = '<option value="">请选择成员</option>';
+            teamData.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member.name;
+                option.textContent = member.name;
+                select.appendChild(option);
+            });
+        }
+
+        function processData(data) {
+            if (!data || !data.team_members) return null;
+
+            teamData = data.team_members;
+            const members = teamData.map(member => member.name);
+            const highUrgencyTasks = teamData.map(member => {
+                const highTasks = member.tasks.filter(task => task.urgency === 'high');
+                return {
+                    value: highTasks.length,
+                    taskTitles: highTasks.map(t => t.title).join('、'),
+                    deadLines: highTasks.map(t => t.deadline).join('、')
+                };
+            });
+
+            const normalUrgencyTasks = teamData.map(member => {
+                const normalTasks = member.tasks.filter(task => task.urgency === 'normal');
+                return {
+                    value: normalTasks.length,
+                    taskTitles: normalTasks.map(t => t.title).join('、'),
+                    deadLines: normalTasks.map(t => t.deadline).join('、')
+                };
+            });
+
+            let totalTasks = 0;
+            let urgentTasks = 0;
+            let normalTasks = 0;
+            
+            teamData.forEach(member => {
+                member.tasks.forEach(task => {
+                    totalTasks++;
+                    if (task.urgency === 'high') {
+                        urgentTasks++;
+                    } else {
+                        normalTasks++;
+                    }
+                });
+            });
+
+            return {
+                members,
+                highUrgencyTasks,
+                normalUrgencyTasks,
+                lastUpdated: data.last_updated,
+                totalMembers: teamData.length,
+                totalTasks,
+                urgentTasks,
+                normalTasks,
+                teamData: teamData,
+                rawData: data
+            };
+        }
+
+        function updateStats(processedData) {
+            if (!processedData) return;
+
+            document.getElementById('totalTasks').textContent = processedData.totalTasks;
+            document.getElementById('urgentTasks').textContent = processedData.urgentTasks;
+            document.getElementById('normalTasks').textContent = processedData.normalTasks;
+            document.getElementById('totalMembers').textContent = processedData.totalMembers;
+        }
+
+        function updateChart(processedData) {
+            if (!processedData) return;
+
+            const option = {
+                title: {
+                    text: '任务分布概览',
+                    left: 'center',
+                    top: 10,
+                    textStyle: {
+                        fontSize: 16,
+                        color: '#1e3c72',
+                        fontWeight: 600
+                    }
+                },
+                grid: {
+                    left: '8%',
+                    right: '6%',
+                    bottom: '6%',
+                    top: '20%',
+                    containLabel: true
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter: function(params) {
+                        let result = '<div style="font-weight:600; margin-bottom:8px;">' + params[0].name + '</div>';
+                        params.forEach(item => {
+                            const data = item.data;
+                            result += `<div style="margin:4px 0;">
+                                <span style="display:inline-block;width:10px;height:10px;background:${item.color};border-radius:50%;margin-right:8px;"></span>
+                                ${item.seriesName}: <strong>${data.value}个</strong><br/>
+                                <span style="color:#999;font-size:12px;margin-left:18px;">${data.taskTitles || '无'}</span>
+                            </div>`;
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['加急任务', '正常任务'],
+                    top: 'top',
+                    textStyle: {
+                        color: '#666',
+                        fontSize: 12
+                    }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: processedData.members,
+                    axisLabel: {
+                        color: '#666',
+                        fontSize: 11,
+                        fontWeight: 500
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    axisTick: {
+                        show: false
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '任务数',
+                    nameTextStyle: {
+                        color: '#666',
+                        fontSize: 11
+                    },
+                    axisLabel: {
+                        color: '#666',
+                        fontSize: 11
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ddd'
+                        }
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: '#f0f0f0'
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '加急任务',
+                        type: 'bar',
+                        stack: 'total',
+                        data: processedData.highUrgencyTasks.map(item => ({
+                            value: item.value,
+                            taskTitles: item.taskTitles,
+                            deadLines: item.deadLines
+                        })),
+                        itemStyle: {
+                            color: highUrgencyColor,
+                            borderRadius: [4, 4, 0, 0]
+                        },
+                        barWidth: '60%'
+                    },
+                    {
+                        name: '正常任务',
+                        type: 'bar',
+                        stack: 'total',
+                        data: processedData.normalUrgencyTasks.map(item => ({
+                            value: item.value,
+                            taskTitles: item.taskTitles,
+                            deadLines: item.deadLines
+                        })),
+                        itemStyle: {
+                            color: normalUrgencyColor,
+                            borderRadius: [0, 0, 4, 4]
+                        },
+                        barWidth: '60%'
+                    }
+                ],
+                animationDuration: 1000,
+                animationEasing: 'cubicOut'
+            };
+
+            myChart.setOption(option, true);
+            document.getElementById('lastUpdate').textContent = processedData.lastUpdated;
+        }
+
+        function updateMemberCards(processedData) {
+            if (!processedData) return;
+
+            const container = document.getElementById('memberCards');
+            container.innerHTML = '';
+
+            processedData.teamData.forEach(member => {
+                const hasUrgent = member.tasks.some(task => task.urgency === 'high');
+                const cardClass = hasUrgent ? 'has-urgent' : 'no-urgent';
+                
+                let tasksHTML = '';
+                if (member.tasks.length === 0) {
+                    tasksHTML = '<div class="empty-tasks">暂无任务</div>';
+                } else {
+                    tasksHTML = '<div class="tasks-list">';
+                    member.tasks.forEach(task => {
+                        tasksHTML += `
+                            <div class="task-item" onclick="toggleTaskActions(this, '${member.name}', '${task.id}')">
+                                <div class="task-badge ${task.urgency === 'high' ? 'urgent' : 'normal'}"></div>
+                                <div class="task-title">${task.title}</div>
+                                <div class="task-deadline">${task.deadline}</div>
+                                <div class="task-actions">
+                                    ${task.urgency === 'high' 
+                                        ? `<button class="task-btn task-btn-normal" onclick="event.stopPropagation(); changeTaskUrgency('${member.name}', '${task.id}', 'normal')">改为正常</button>`
+                                        : `<button class="task-btn task-btn-urgent" onclick="event.stopPropagation(); changeTaskUrgency('${member.name}', '${task.id}', 'high')">改为加急</button>`
+                                    }
+                                    <button class="task-btn task-btn-delete" onclick="event.stopPropagation(); deleteTask('${member.name}', '${task.id}')">删除</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    tasksHTML += '</div>';
+                }
+
+                container.innerHTML += `
+                    <div class="member-card ${cardClass}">
+                        <div class="member-name">
+                            <span>${member.name}</span>
+                            <span class="task-count">${member.tasks.length}个任务</span>
+                        </div>
+                        ${tasksHTML}
+                    </div>
+                `;
+            });
+        }
+
+        function addMember() {
+            const nameInput = document.getElementById('memberName');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                showError('请输入成员姓名');
+                return;
+            }
+
+            let data = loadDataFromStorage();
+            if (!data) {
+                data = initDefaultData();
+            }
+
+            if (data.team_members.some(m => m.name === name)) {
+                showError('该成员已存在');
+                return;
+            }
+
+            const newMember = {
+                id: `member_${Date.now()}`,
+                name: name,
+                tasks: []
+            };
+
+            data.team_members.push(newMember);
+            data.last_updated = new Date().toLocaleString('zh-CN');
+            
+            saveDataToStorage(data);
+            globalData = data;
+            
+            refreshUI();
+            showSuccess(`✓ 已添加成员：${name}`);
+            nameInput.value = '';
+        }
+
+        function addTask() {
+            const memberSelect = document.getElementById('taskMember');
+            const urgencySelect = document.getElementById('taskUrgency');
+            const titleInput = document.getElementById('taskTitle');
+            const deadlineInput = document.getElementById('taskDeadline');
+
+            const memberName = memberSelect.value;
+            const urgency = urgencySelect.value;
+            const title = titleInput.value.trim();
+            const deadline = deadlineInput.value;
+
+            if (!memberName) {
+                showError('请选择成员');
+                return;
+            }
+            if (!title) {
+                showError('请输入项目关键词');
+                return;
+            }
+            if (!deadline) {
+                showError('请选择截止日期');
+                return;
+            }
+
+            let data = loadDataFromStorage();
+            if (!data) {
+                data = initDefaultData();
+            }
+
+            const member = data.team_members.find(m => m.name === memberName);
+            if (!member) {
+                showError('成员不存在');
+                return;
+            }
+
+            const newTask = {
+                id: `task_${Date.now()}`,
+                title: title,
+                urgency: urgency,
+                deadline: deadline
+            };
+
+            member.tasks.push(newTask);
+            data.last_updated = new Date().toLocaleString('zh-CN');
+            
+            saveDataToStorage(data);
+            globalData = data;
+            
+            const urgencyText = urgency === 'high' ? '加急' : '正常';
+            refreshUI();
+            showSuccess(`✓ 已为 ${memberName} 添加任务：${title}（${urgencyText}）`);
+            
+            titleInput.value = '';
+            deadlineInput.value = '';
+        }
+
+        // 更新完成任务的成员选择
+        function updateCompleteMemberSelect() {
+            const select = document.getElementById('completeMember');
+            select.innerHTML = '<option value="">请选择成员</option>';
+            teamData.forEach(member => {
+                const option = document.createElement('option');
+                option.value = member.name;
+                option.textContent = member.name;
+                select.appendChild(option);
+            });
+        }
+
+        // 切换任务操作按钮显示
+        function toggleTaskActions(element, memberName, taskId) {
+            // 关闭其他任务的操作按钮
+            document.querySelectorAll('.task-item.show-actions').forEach(item => {
+                if (item !== element) {
+                    item.classList.remove('show-actions');
+                }
+            });
+            // 切换当前任务的操作按钮
+            element.classList.toggle('show-actions');
+        }
+
+        // 删除任务
+        function deleteTask(memberName, taskId) {
+            let data = loadDataFromStorage();
+            if (!data) {
+                data = initDefaultData();
+            }
+
+            const member = data.team_members.find(m => m.name === memberName);
+            if (!member) {
+                showError('成员不存在');
+                return;
+            }
+
+            const taskIndex = member.tasks.findIndex(t => t.id === taskId);
+            if (taskIndex === -1) {
+                showError('任务不存在');
+                return;
+            }
+
+            const deletedTask = member.tasks[taskIndex];
+            const urgencyText = deletedTask.urgency === 'high' ? '加急' : '正常';
+            
+            member.tasks.splice(taskIndex, 1);
+            data.last_updated = new Date().toLocaleString('zh-CN');
+            
+            saveDataToStorage(data);
+            globalData = data;
+            
+            refreshUI();
+            showSuccess(`✓ 已删除任务：${deletedTask.title}（${urgencyText}）`);
+        }
+
+        // 改变任务紧急程度
+        function changeTaskUrgency(memberName, taskId, newUrgency) {
+            let data = loadDataFromStorage();
+            if (!data) {
+                data = initDefaultData();
+            }
+
+            const member = data.team_members.find(m => m.name === memberName);
+            if (!member) {
+                showError('成员不存在');
+                return;
+            }
+
+            const task = member.tasks.find(t => t.id === taskId);
+            if (!task) {
+                showError('任务不存在');
+                return;
+            }
+
+            const oldUrgencyText = task.urgency === 'high' ? '加急' : '正常';
+            const newUrgencyText = newUrgency === 'high' ? '加急' : '正常';
+            
+            task.urgency = newUrgency;
+            data.last_updated = new Date().toLocaleString('zh-CN');
+            
+            saveDataToStorage(data);
+            globalData = data;
+            
+            refreshUI();
+            showSuccess(`✓ 已将任务"${task.title}"从${oldUrgencyText}改为${newUrgencyText}`);
+        }
+
+        // 当选择成员时，更新任务列表
+        document.getElementById('completeMember').addEventListener('change', function() {
+            const memberName = this.value;
+            const taskSelect = document.getElementById('completeTask');
+            taskSelect.innerHTML = '<option value="">请选择任务</option>';
+            
+            if (memberName) {
+                const member = teamData.find(m => m.name === memberName);
+                if (member && member.tasks.length > 0) {
+                    member.tasks.forEach(task => {
+                        const option = document.createElement('option');
+                        option.value = task.id;
+                        const urgencyText = task.urgency === 'high' ? '加急' : '正常';
+                        option.textContent = `${task.title} (${urgencyText}) - ${task.deadline}`;
+                        taskSelect.appendChild(option);
+                    });
+                } else {
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = '该成员暂无任务';
+                    option.disabled = true;
+                    taskSelect.appendChild(option);
+                }
+            }
+        });
+
+        // 完成任务并删除
+        function completeTask() {
+            const memberName = document.getElementById('completeMember').value;
+            const taskId = document.getElementById('completeTask').value;
+
+            if (!memberName) {
+                showError('请选择成员');
+                return;
+            }
+            if (!taskId) {
+                showError('请选择要完成的任务');
+                return;
+            }
+
+            let data = loadDataFromStorage();
+            if (!data) {
+                data = initDefaultData();
+            }
+
+            const member = data.team_members.find(m => m.name === memberName);
+            if (!member) {
+                showError('成员不存在');
+                return;
+            }
+
+            const taskIndex = member.tasks.findIndex(t => t.id === taskId);
+            if (taskIndex === -1) {
+                showError('任务不存在');
+                return;
+            }
+
+            const completedTask = member.tasks[taskIndex];
+            const urgencyText = completedTask.urgency === 'high' ? '加急' : '正常';
+            
+            // 删除任务
+            member.tasks.splice(taskIndex, 1);
+            data.last_updated = new Date().toLocaleString('zh-CN');
+            
+            saveDataToStorage(data);
+            globalData = data;
+            
+            refreshUI();
+            
+            // 清空选择
+            document.getElementById('completeTask').innerHTML = '<option value="">请先选择成员</option>';
+            document.getElementById('completeMember').value = '';
+            
+            showSuccess(`✓ 已完成任务：${completedTask.title}（${urgencyText}）并删除`);
+        }
+
+        function exportData() {
+            let data = loadDataFromStorage();
+            if (!data) {
+                data = initDefaultData();
+            }
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `team_dashboard_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showSuccess('✓ 数据已导出');
+        }
+
+        function importData() {
+            const fileInput = document.getElementById('importFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showError('请选择要导入的文件');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.team_members && Array.isArray(data.team_members)) {
+                        data.last_updated = new Date().toLocaleString('zh-CN');
+                        saveDataToStorage(data);
+                        globalData = data;
+                        refreshUI();
+                        showSuccess('✓ 数据导入成功');
+                        fileInput.value = '';
+                    } else {
+                        showError('数据格式不正确');
+                    }
+                } catch (error) {
+                    showError('文件解析失败：' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function refreshUI() {
+            let data = loadDataFromStorage();
+            if (!data) {
+                data = initDefaultData();
+            }
+            
+            globalData = data;
+            const processedData = processData(data);
+            updateChart(processedData);
+            updateStats(processedData);
+            updateMemberCards(processedData);
+            updateMemberSelect();
+        }
+
+        // 滚动到添加任务区域
+        function scrollToAdd() {
+            document.querySelectorAll('.control-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.control-form').forEach(f => f.classList.remove('active'));
+            
+            document.querySelectorAll('.control-tab')[1].classList.add('active');
+            document.getElementById('addTaskForm').classList.add('active');
+            updateMemberSelect();
+            
+            document.querySelector('.control-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        const defaultDeadline = new Date();
+        defaultDeadline.setDate(defaultDeadline.getDate() + 7);
+        document.getElementById('taskDeadline').value = defaultDeadline.toISOString().split('T')[0];
+
+        refreshUI();
+
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+    </script>
+</body>
+</html>
